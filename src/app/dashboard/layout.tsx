@@ -1,5 +1,7 @@
+'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   Bell,
   Home,
@@ -12,6 +14,7 @@ import {
   ScrollText,
   LayoutGrid,
   Shield,
+  BookUser,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -28,47 +31,100 @@ import Logo from '@/components/logo';
 
 import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger } from '@/components/ui/sidebar';
 
+function UserSidebar() {
+  return (
+    <>
+      <SidebarHeader>
+        <div className="p-2 flex justify-center">
+          <Logo />
+        </div>
+      </SidebarHeader>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard"><LayoutGrid /> Dashboard</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/feed"><ScrollText /> Donation Feed</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/post-donation"><PlusCircle /> Post a Donation</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/subscription"><Star/> Subscription</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        {/* In a real app, this would be conditionally rendered based on user role */}
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/admin"><Shield /> Admin</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </>
+  );
+}
+
+function AdminSidebar() {
+  // In a real app, we'd use the user's role to determine if this link should be shown.
+  const isMainAdmin = true; 
+
+  return (
+    <>
+      <SidebarHeader>
+        <div className="p-2 flex flex-col items-center">
+          <Logo />
+          <div className="text-xs mt-1 text-sidebar-foreground/70">Admin Panel</div>
+        </div>
+      </SidebarHeader>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard"><LayoutGrid /> Main Dashboard</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/admin"><Users /> User Management</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/admin"><Package /> Donation Management</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        {isMainAdmin && (
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              {/* This link would go to a future page for managing other admins */}
+              <Link href="/dashboard/admin"><BookUser /> Manage Admins</Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )}
+      </SidebarMenu>
+    </>
+  );
+}
+
+
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const isAdminPage = pathname.startsWith('/dashboard/admin');
+
   return (
     <SidebarProvider>
       <Sidebar>
-        <SidebarHeader>
-          <div className="p-2 flex justify-center">
-            <Logo />
-          </div>
-        </SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/dashboard"><LayoutGrid /> Dashboard</Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/dashboard/feed"><ScrollText /> Donation Feed</Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/dashboard/post-donation"><PlusCircle /> Post a Donation</Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/dashboard/subscription"><Star/> Subscription</Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          {/* In a real app, this would be conditionally rendered based on user role */}
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/dashboard/admin"><Shield /> Admin</Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+        {isAdminPage ? <AdminSidebar /> : <UserSidebar />}
       </Sidebar>
       <SidebarInset>
         <div className="flex flex-col">
