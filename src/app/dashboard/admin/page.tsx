@@ -31,17 +31,22 @@ import { Button } from '@/components/ui/button';
 import { allUsers as initialUsers, donations as initialDonations, sampleUser } from '@/lib/data';
 import { format } from 'date-fns';
 import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import type { User, Donation } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 
-export default function AdminDashboardPage() {
+function AdminDashboard() {
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
   const [donations, setDonations] = useState<Donation[]>(initialDonations);
   const { toast } = useToast();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const tab = searchParams.get('tab') || 'users';
 
   // This represents the currently logged-in user. In a real app, this would come from an auth context.
   const loggedInUser = sampleUser;
@@ -86,13 +91,17 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleTabChange = (value: string) => {
+    router.push(`/dashboard/admin?tab=${value}`);
+  }
+
 
   return (
     <>
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl font-headline">Admin Dashboard</h1>
       </div>
-      <Tabs defaultValue="users" className="w-full">
+      <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="donations">Donation Management</TabsTrigger>
@@ -285,4 +294,13 @@ export default function AdminDashboardPage() {
       </Tabs>
     </>
   );
+}
+
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <AdminDashboard />
+    </Suspense>
+  )
 }

@@ -109,19 +109,19 @@ function AdminSidebar() {
         {/* Admin Routes */}
         <SidebarMenuItem>
           <SidebarMenuButton asChild>
-            <Link href="/dashboard/admin"><Users /> User Management</Link>
+            <Link href="/dashboard/admin?tab=users"><Users /> User Management</Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
           <SidebarMenuButton asChild>
-            <Link href="/dashboard/admin"><Package /> Donation Management</Link>
+            <Link href="/dashboard/admin?tab=donations"><Package /> Donation Management</Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
         {isMainAdmin && (
            <SidebarMenuItem>
             <SidebarMenuButton asChild>
               {/* This link would go to a future page for managing other admins */}
-              <Link href="/dashboard/admin"><BookUser /> Manage Admins</Link>
+              <Link href="/dashboard/admin?tab=users"><BookUser /> Manage Admins</Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         )}
