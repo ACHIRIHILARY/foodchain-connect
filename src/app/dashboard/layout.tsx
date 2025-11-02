@@ -29,7 +29,7 @@ import {
 import UserNav from '@/components/dashboard/user-nav';
 import Logo from '@/components/logo';
 
-import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger } from '@/components/ui/sidebar';
+import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarSeparator } from '@/components/ui/sidebar';
 import { sampleUser } from '@/lib/data';
 
 function UserSidebar() {
@@ -76,7 +76,6 @@ function UserSidebar() {
 }
 
 function AdminSidebar() {
-  // In a real app, we'd use the user's role to determine if this link should be shown.
   const isMainAdmin = sampleUser.role === 'Main Admin'; 
 
   return (
@@ -88,11 +87,26 @@ function AdminSidebar() {
         </div>
       </SidebarHeader>
       <SidebarMenu>
+        {/* User Routes */}
         <SidebarMenuItem>
           <SidebarMenuButton asChild>
-            <Link href="/dashboard"><LayoutGrid /> Main Dashboard</Link>
+            <Link href="/dashboard"><LayoutGrid /> My Dashboard</Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/feed"><ScrollText /> Donation Feed</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton asChild>
+            <Link href="/dashboard/post-donation"><PlusCircle /> Post a Donation</Link>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        
+        <SidebarSeparator />
+        
+        {/* Admin Routes */}
         <SidebarMenuItem>
           <SidebarMenuButton asChild>
             <Link href="/dashboard/admin"><Users /> User Management</Link>
