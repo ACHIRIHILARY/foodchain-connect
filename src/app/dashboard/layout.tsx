@@ -30,8 +30,11 @@ import UserNav from '@/components/dashboard/user-nav';
 import Logo from '@/components/logo';
 
 import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger } from '@/components/ui/sidebar';
+import { sampleUser } from '@/lib/data';
 
 function UserSidebar() {
+  const isAdmin = sampleUser.role === 'Admin' || sampleUser.role === 'Main Admin';
+
   return (
     <>
       <SidebarHeader>
@@ -60,12 +63,13 @@ function UserSidebar() {
             <Link href="/dashboard/subscription"><Star/> Subscription</Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
-        {/* In a real app, this would be conditionally rendered based on user role */}
-        <SidebarMenuItem>
-          <SidebarMenuButton asChild>
-            <Link href="/dashboard/admin"><Shield /> Admin</Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
+        {isAdmin && (
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/dashboard/admin"><Shield /> Admin</Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )}
       </SidebarMenu>
     </>
   );
@@ -73,7 +77,7 @@ function UserSidebar() {
 
 function AdminSidebar() {
   // In a real app, we'd use the user's role to determine if this link should be shown.
-  const isMainAdmin = true; 
+  const isMainAdmin = sampleUser.role === 'Main Admin'; 
 
   return (
     <>
