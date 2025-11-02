@@ -1,10 +1,22 @@
+'use client';
+
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { sampleUser } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SettingsPage() {
+  const { toast } = useToast();
+
+  const handleSave = () => {
+    toast({
+      title: "Settings Saved",
+      description: "Your profile information has been updated.",
+    });
+  };
+
   return (
     <>
       <div className="flex items-center">
@@ -16,7 +28,7 @@ export default function SettingsPage() {
           <CardDescription>Update your personal information and contact details.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-6">
+          <form className="grid gap-6" onSubmit={(e) => e.preventDefault()}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="name">Full Name</Label>
@@ -40,7 +52,7 @@ export default function SettingsPage() {
           </form>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
-          <Button>Save Changes</Button>
+          <Button onClick={handleSave}>Save Changes</Button>
         </CardFooter>
       </Card>
     </>

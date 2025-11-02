@@ -12,9 +12,18 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { useState } from 'react';
 import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 export default function PostDonationPage() {
   const [date, setDate] = useState<Date | undefined>();
+  const { toast } = useToast();
+
+  const handlePostDonation = () => {
+    toast({
+      title: "Donation Posted!",
+      description: "Your food donation has been successfully listed on the feed.",
+    });
+  };
 
   return (
     <>
@@ -27,7 +36,7 @@ export default function PostDonationPage() {
           <CardDescription>Fill out the form below to list your surplus food.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-6">
+          <form className="grid gap-6" onSubmit={(e) => e.preventDefault()}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label htmlFor="foodName">Food Name</Label>
@@ -94,7 +103,7 @@ export default function PostDonationPage() {
             </div>
             <div className="flex justify-end gap-2">
                <Button variant="outline">Cancel</Button>
-               <Button>Post Donation</Button>
+               <Button onClick={handlePostDonation}>Post Donation</Button>
             </div>
           </form>
         </CardContent>
