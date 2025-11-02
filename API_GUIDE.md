@@ -46,6 +46,14 @@ Represents a food donation. This document would be stored in a `/donations` coll
 | **`createdAt`**| `Timestamp`| Server-side timestamp of when the donation was posted. | For sorting by newness. |
 | **`updatedAt`**| `Timestamp`| Server-side timestamp for the last update. | For tracking changes. |
 
+### 1.3. PlatformSettings
+
+Represents global settings for the application. This could be a single document in a `/settings` collection (e.g., `/settings/platform`).
+
+| Field | Type | Description | Notes |
+| :--- | :--- | :--- | :--- |
+| **`proPlanPrice`** | `number` | The monthly price for the 'Pro' subscription. | e.g., 10.00 |
+
 ---
 
 ## 2. API Endpoints
@@ -117,7 +125,7 @@ These endpoints define the contract between the frontend and backend. All reques
 
 - **`PUT /api/users/{userId}`**: Update a user's own profile information.
   - **Auth**: Authenticated user (must match `{userId}`).
-  - **Logic**: Updates fields on the user document. The `role` and `isVerified` fields cannot be changed here.
+  - **Logic**: Updates fields on the user document. The `role`, `isVerified`, and `subscriptionStatus` fields cannot be changed here.
   - **Request Body**:
     ```json
     {
@@ -127,20 +135,6 @@ These endpoints define the contract between the frontend and backend. All reques
     }
     ```
   - **Response (Success `200`)**: Updated `User` object.
-
-- **`PUT /api/users/{userId}/verify`**: Toggles a user's verification status.
-  - **Auth**: `Admin` or `Main Admin` only.
-  - **Logic**: An admin sets the `isVerified` flag on a user's document.
-  - **Request Body**: `{ "isVerified": true }`
-  - **Response (Success `200`)**: Updated `User` object.
-
-- **`DELETE /api/users/{userId}`**: Delete a user.
-  - **Auth**:
-    - `Main Admin` can delete any user (except themselves).
-    - `Admin` can delete `Donor` or `Receiver` roles, but not other `Admin` or `Main Admin` roles.
-  - **Logic**: Deletes the user from Firebase Auth and then deletes their document from the `/users` collection in Firestore. This should be a cascading delete if possible (e.g., anonymize their donations).
-  - **Response (Success `204`)**: No content.
-  - **Response (Error `403`)**: Forbidden, if an Admin tries to delete another Admin.
 
 ### 2.3. Donations (`/api/donations`)
 
@@ -183,7 +177,54 @@ These endpoints define the contract between the frontend and backend. All reques
   - **Logic**: Updates the donation's `status` to `'Claimed'` and populates the `claimedByInfo` object with the authenticated receiver's data. This action should fail if the donation `status` is not `'Available'`.
   - **Response (Success `200`)**: The updated `Donation` object.
 
-### 2.4. Dashboard (`/api/dashboard`)
+### 2.4. Admin (`/api/admin`)
+
+- **`POST /api/admin/users`**: Create a new user (e.g., an Admin creating another Admin).
+    - **Auth**: `Main Admin` only.
+    - **Logic**: Creates a user in Firebase Auth and a user document in Firestore. Useful for creating other Admin accounts.
+    - **Request Body**: Similar to signup, but with explicit role assignment.
+      ```json
+      {
+        "name": "New Admin",
+        "email": "new.admin@example.com",
+        "password": "strongpassword123",
+        "role": "Admin"
+      }
+      ```
+    - **Response (Success `201`)**: The newly created `User` object.
+
+- **`PUT /api/admin/users/{userId}/verification`**: Toggles a user's verification status.
+  - **Auth**: `Admin` or `Main Admin` only.
+  - **Logic**: Sets the `isVerified` flag on a user's document.
+  - **Request Body**: `{ "isVerified": true }`
+  - **Response (Success `200`)**: Updated `User` object.
+
+- **`PUT /api/admin/users/{userId}/subscription`**: Change a user's subscription plan.
+  - **Auth**: `Admin` or `Main Admin` only.
+  - **Logic**: Updates the `subscriptionStatus` field on a user's document.
+  - **Request Body**: `{ "subscriptionStatus": "Pro" }`
+  - **Response (Success `200`)**: Updated `User` object.
+
+- **`DELETE /api/admin/users/{userId}`**: Delete a user account.
+  - **Auth**:
+    - `Main Admin` can delete any user (except themselves).
+    - `Admin` can delete `Donor` or `Receiver` roles, but not other `Admin` or `Main Admin` roles.
+  - **Logic**: Deletes the user from Firebase Auth and then deletes their document from the `/users` collection in Firestore. This should be a cascading delete if possible (e.g., anonymize their donations).
+  - **Response (Success `204`)**: No content.
+  - **Response (Error `403`)**: Forbidden, if an Admin tries to delete another Admin or a Main Admin.
+
+- **`PUT /api/admin/settings`**: Update global platform settings.
+  - **Auth**: `Main Admin` only.
+  - **Logic**: Updates the singleton document in the `/settings` collection.
+  - **Request Body**:
+    ```json
+    {
+      "proPlanPrice": 12.00
+    }
+    ```
+  - **Response (Success `200`)**: The updated `PlatformSettings` object.
+
+### 2.5. Dashboard (`/api/dashboard`)
 
 - **`GET /api/dashboard/stats`**: Get aggregated statistics for the current user's dashboard.
   - **Auth**: Any authenticated user.
@@ -204,10 +245,10 @@ These endpoints define the contract between the frontend and backend. All reques
 This is a conceptual outline. The actual rules would be implemented in `firestore.rules`.
 
 - **`/users/{userId}`**:
-  - `read`: Any authenticated user can read public profiles. A user can read their own full document.
-  - `write`: A user can only write to their own document (`request.auth.uid == userId`). Admins have broader write access.
+  - `read`: Any authenticated user can read public profiles. A user can read their own full document. Admins can read all fields of any user.
+  - `write`: A user can only write to their own document (`request.auth.uid == userId`) for non-privileged fields.
   - `create`: Any user can create their own user document during signup.
-  - The `role` field can only be changed by a `Main Admin`.
+  - Privileged fields like `role`, `isVerified`, and `subscriptionStatus` can only be changed by an Admin or Main Admin (with specific logic for role changes being `Main Admin` only).
 
 - **`/donations/{donationId}`**:
   - `read`: Any authenticated user can read all donations.
@@ -216,4 +257,9 @@ This is a conceptual outline. The actual rules would be implemented in `firestor
     - The original donor can update their own donation if the status is `Available`.
     - A user with `role == 'Receiver'` can update a donation to set the `status` to `'Claimed'` and add their `claimedByInfo`.
     - `Admin` or `Main Admin` can update any field on any donation.
-  - `delete`: The original donor can delete their own donation. `Admin` or `Main Admin` can delete any donation.
+  - `delete`: The original donor can delete their own donation. `Admin` or `M` can delete any donation.
+
+- **`/settings/platform`**:
+  - `read`: Any authenticated user can read the settings (e.g., to see the Pro price).
+  - `write`: Only users with the custom claim `role == 'Main Admin'` can write.
+```
