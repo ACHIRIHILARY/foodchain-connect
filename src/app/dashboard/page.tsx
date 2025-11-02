@@ -1,12 +1,18 @@
 
+'use client';
+
 import {
   Activity,
   ArrowUpRight,
   CreditCard,
   DollarSign,
   Users,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,11 +31,38 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { donations } from '@/lib/data';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { donations as initialDonations, type Donation } from '@/lib/data';
 import { format } from 'date-fns';
+import { useToast } from '@/hooks/use-toast';
 
 export default function DashboardPage() {
-  const donorDonations = donations.slice(0, 5); // Example: showing first 5 for the donor
+  const [donations, setDonations] = useState<Donation[]>(initialDonations.slice(0, 5));
+  const { toast } = useToast();
+
+  const deleteDonation = (donationId: string) => {
+    const donationToDelete = donations.find(d => d.id === donationId);
+    if (donationToDelete) {
+      setDonations(prevDonations => prevDonations.filter(d => d.id !== donationId));
+      toast({
+        variant: 'destructive',
+        title: 'Donation Deleted',
+        description: `The donation "${donationToDelete.foodName}" has been removed.`,
+      });
+    }
+  };
+
   return (
     <>
       <div className="flex items-center">
@@ -107,11 +140,12 @@ export default function DashboardPage() {
                 <TableHead>Food</TableHead>
                 <TableHead className="hidden md:table-cell">Claimed By</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Best Before</TableHead>
+                <TableHead className="hidden md:table-cell text-right">Best Before</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {donorDonations.map((donation) => (
+              {donations.map((donation) => (
                 <TableRow key={donation.id}>
                   <TableCell>
                     <div className="font-medium">{donation.foodName}</div>
@@ -125,9 +159,56 @@ export default function DashboardPage() {
                       {donation.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                  <TableCell className="text-right">
+                    <AlertDialog>
+                       <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem>
+                            <Pencil className="mr-2 h-4 w-4" /> Edit
+                          </DropdownMenuItem>
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete this donation listing.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive hover:bg-destructive/90"
+                            onClick={() => deleteDonation(donation.id)}
+                          >
+                            Yes, delete donation
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
                 </TableRow>
               ))}
+              {donations.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-12">
+                    <p className="text-muted-foreground">You haven't posted any donations recently.</p>
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
