@@ -28,7 +28,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers as initialUsers, donations as initialDonations } from '@/lib/data';
+import { allUsers as initialUsers, donations as initialDonations, sampleUser } from '@/lib/data';
 import { format } from 'date-fns';
 import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
@@ -41,6 +41,9 @@ export default function AdminDashboardPage() {
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
   const [donations, setDonations] = useState<Donation[]>(initialDonations);
   const { toast } = useToast();
+
+  // This represents the currently logged-in user. In a real app, this would come from an auth context.
+  const loggedInUser = sampleUser;
 
   const toggleVerification = (userId: string) => {
     setAllUsers(prevUsers =>
@@ -105,75 +108,87 @@ export default function AdminDashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {allUsers.map((user) => (
-                <TableRow key={user.id}>
-                  <TableCell>
-                    <div className="font-medium">{user.name}</div>
-                    <div className="text-sm text-muted-foreground">{user.email}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={user.role === 'Admin' ? 'destructive' : 'secondary'}>{user.role}</Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{user.phone}</TableCell>
-                  <TableCell>
-                    {user.isVerified ? (
-                      <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-                        <Check className="mr-1 h-3 w-3" /> Verified
-                      </Badge>
-                    ) : (
-                      <Badge variant="secondary">
-                        <X className="mr-1 h-3 w-3" /> Not Verified
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                     <AlertDialog>
-                        <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem onClick={() => toggleVerification(user.id)}>
-                            {user.isVerified ? (
-                               <><ShieldOff className="mr-2 h-4 w-4" /> Unverify User</>
-                            ) : (
-                               <><Shield className="mr-2 h-4 w-4" /> Verify User</>
-                            )}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                           <AlertDialogTrigger asChild>
-                              <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4" /> Delete User
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete the user account
-                            and remove their data from our servers.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteUser(user.id)}
-                          >
-                            Yes, delete user
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {allUsers.map((user) => {
+                const isUserAdmin = user.role === 'Admin' || user.role === 'Main Admin';
+                const canManageAdmins = loggedInUser.role === 'Main Admin';
+                
+                // An admin cannot manage themselves. A regular admin cannot manage another admin.
+                const canPerformAction = user.id !== loggedInUser.id && (canManageAdmins || !isUserAdmin);
+
+                return (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="font-medium">{user.name}</div>
+                      <div className="text-sm text-muted-foreground">{user.email}</div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={user.role.includes('Admin') ? 'destructive' : 'secondary'}>{user.role}</Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{user.phone}</TableCell>
+                    <TableCell>
+                      {user.isVerified ? (
+                        <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                          <Check className="mr-1 h-3 w-3" /> Verified
+                        </Badge>
+                      ) : (
+                        <Badge variant="secondary">
+                          <X className="mr-1 h-3 w-3" /> Not Verified
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {canPerformAction ? (
+                        <AlertDialog>
+                          <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem onClick={() => toggleVerification(user.id)}>
+                              {user.isVerified ? (
+                                <><ShieldOff className="mr-2 h-4 w-4" /> Unverify User</>
+                              ) : (
+                                <><Shield className="mr-2 h-4 w-4" /> Verify User</>
+                              )}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                  <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete the user account
+                              and remove their data from our servers.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive hover:bg-destructive/90"
+                              onClick={() => deleteUser(user.id)}
+                            >
+                              Yes, delete user
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">N/A</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

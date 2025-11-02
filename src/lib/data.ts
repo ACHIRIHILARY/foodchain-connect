@@ -80,14 +80,39 @@ export type User = {
   id: string;
   name: string;
   email: string;
-  role: 'Donor' | 'Receiver' | 'Admin';
+  role: 'Donor' | 'Receiver' | 'Admin' | 'Main Admin';
   phone: string;
   address: string;
   isVerified: boolean;
   subscriptionStatus: 'Basic' | 'Pro';
 }
 
+// The sampleUser represents the currently "logged-in" user.
+// To test different roles, change this user's role.
 export const sampleUser: User = {
+    id: 'user-001',
+    name: 'Main Admin User',
+    email: 'main.admin@foodchain.com',
+    role: 'Main Admin',
+    phone: '555-000-0001',
+    address: '1 Super Admin Plaza, Anytown, USA',
+    isVerified: true,
+    subscriptionStatus: 'Pro'
+};
+
+export const allUsers: User[] = [
+  sampleUser,
+  {
+    id: 'user-789',
+    name: 'Standard Admin',
+    email: 'admin@foodchain.com',
+    role: 'Admin',
+    phone: '555-555-5555',
+    address: '1 Admin Plaza, Anytown, USA',
+    isVerified: true,
+    subscriptionStatus: 'Pro'
+  },
+  {
     id: 'user-123',
     name: 'Jane Doe',
     email: 'jane.doe@example.com',
@@ -96,10 +121,7 @@ export const sampleUser: User = {
     address: '123 Main St, Anytown, USA',
     isVerified: true,
     subscriptionStatus: 'Basic'
-};
-
-export const allUsers: User[] = [
-  sampleUser,
+  },
   {
     id: 'user-456',
     name: 'John Smith',
@@ -109,16 +131,6 @@ export const allUsers: User[] = [
     address: '456 Oak Ave, Anytown, USA',
     isVerified: true,
     subscriptionStatus: 'Basic'
-  },
-  {
-    id: 'user-789',
-    name: 'Admin User',
-    email: 'admin@foodchain.com',
-    role: 'Admin',
-    phone: '555-555-5555',
-    address: '1 Admin Plaza, Anytown, USA',
-    isVerified: true,
-    subscriptionStatus: 'Pro'
   },
   {
     id: 'user-101',
