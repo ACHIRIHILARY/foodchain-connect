@@ -35,6 +35,7 @@ import { useState } from 'react';
 import type { User, Donation } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 
 export default function AdminDashboardPage() {
@@ -91,188 +92,197 @@ export default function AdminDashboardPage() {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl font-headline">Admin Dashboard</h1>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>User Management</CardTitle>
-          <CardDescription>View and manage all users on the platform.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead className="hidden md:table-cell">Contact</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allUsers.map((user) => {
-                const isUserAdmin = user.role === 'Admin' || user.role === 'Main Admin';
-                const canManageAdmins = loggedInUser.role === 'Main Admin';
-                
-                // An admin cannot manage themselves. A regular admin cannot manage another admin.
-                const canPerformAction = user.id !== loggedInUser.id && (canManageAdmins || !isUserAdmin);
+      <Tabs defaultValue="users" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+          <TabsTrigger value="users">User Management</TabsTrigger>
+          <TabsTrigger value="donations">Donation Management</TabsTrigger>
+        </TabsList>
+        <TabsContent value="users">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Users</CardTitle>
+              <CardDescription>View, manage, and verify all users on the platform.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead className="hidden md:table-cell">Contact</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allUsers.map((user) => {
+                    const isUserAdmin = user.role === 'Admin' || user.role === 'Main Admin';
+                    const canManageAdmins = loggedInUser.role === 'Main Admin';
+                    
+                    // An admin cannot manage themselves. A regular admin cannot manage another admin.
+                    const canPerformAction = user.id !== loggedInUser.id && (canManageAdmins || !isUserAdmin);
 
-                return (
-                  <TableRow key={user.id}>
-                    <TableCell>
-                      <div className="font-medium">{user.name}</div>
-                      <div className="text-sm text-muted-foreground">{user.email}</div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={user.role.includes('Admin') ? 'destructive' : 'secondary'}>{user.role}</Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">{user.phone}</TableCell>
-                    <TableCell>
-                      {user.isVerified ? (
-                        <Badge variant="default" className="bg-green-600 hover:bg-green-700">
-                          <Check className="mr-1 h-3 w-3" /> Verified
+                    return (
+                      <TableRow key={user.id}>
+                        <TableCell>
+                          <div className="font-medium">{user.name}</div>
+                          <div className="text-sm text-muted-foreground">{user.email}</div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={user.role.includes('Admin') ? 'destructive' : 'secondary'}>{user.role}</Badge>
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">{user.phone}</TableCell>
+                        <TableCell>
+                          {user.isVerified ? (
+                            <Badge variant="default" className="bg-green-600 hover:bg-green-700">
+                              <Check className="mr-1 h-3 w-3" /> Verified
+                            </Badge>
+                          ) : (
+                            <Badge variant="secondary">
+                              <X className="mr-1 h-3 w-3" /> Not Verified
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {canPerformAction ? (
+                            <AlertDialog>
+                              <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <span className="sr-only">Open menu</span>
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                <DropdownMenuItem onClick={() => toggleVerification(user.id)}>
+                                  {user.isVerified ? (
+                                    <><ShieldOff className="mr-2 h-4 w-4" /> Unverify User</>
+                                  ) : (
+                                    <><Shield className="mr-2 h-4 w-4" /> Verify User</>
+                                  )}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                      <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                                    </DropdownMenuItem>
+                                  </AlertDialogTrigger>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This action cannot be undone. This will permanently delete the user account
+                                  and remove their data from our servers.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  className="bg-destructive hover:bg-destructive/90"
+                                  onClick={() => deleteUser(user.id)}
+                                >
+                                  Yes, delete user
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">N/A</span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="donations">
+          <Card>
+            <CardHeader>
+              <CardTitle>All Donations</CardTitle>
+              <CardDescription>Moderate and manage all donations across the platform.</CardDescription>
+            </CardHeader>
+            <CardContent>
+               <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Food</TableHead>
+                    <TableHead>Donor</TableHead>
+                    <TableHead className="hidden md:table-cell">Claimed By</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden md:table-cell text-right">Best Before</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {donations.map((donation) => (
+                    <TableRow key={donation.id}>
+                      <TableCell>
+                        <div className="font-medium">{donation.foodName}</div>
+                        <div className="hidden text-sm text-muted-foreground md:inline">
+                          {donation.quantity}
+                        </div>
+                      </TableCell>
+                       <TableCell>{donation.donor.name}</TableCell>
+                      <TableCell className="hidden md:table-cell">{donation.claimedBy?.name || 'N/A'}</TableCell>
+                      <TableCell>
+                        <Badge variant={donation.status === 'Available' ? 'secondary' : donation.status === 'Claimed' || donation.status === 'PickedUp' ? 'default' : 'destructive'}>
+                          {donation.status}
                         </Badge>
-                      ) : (
-                        <Badge variant="secondary">
-                          <X className="mr-1 h-3 w-3" /> Not Verified
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {canPerformAction ? (
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                      <TableCell className="text-right">
                         <AlertDialog>
                           <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Open menu</span>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => toggleVerification(user.id)}>
-                              {user.isVerified ? (
-                                <><ShieldOff className="mr-2 h-4 w-4" /> Unverify User</>
-                              ) : (
-                                <><Shield className="mr-2 h-4 w-4" /> Verify User</>
-                              )}
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <AlertDialogTrigger asChild>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" className="h-8 w-8 p-0">
+                                <span className="sr-only">Open menu</span>
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                              {/* We can add Edit functionality here later */}
+                              <AlertDialogTrigger asChild>
                                 <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                                  <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                                  <Trash2 className="mr-2 h-4 w-4" /> Delete Donation
                                 </DropdownMenuItem>
                               </AlertDialogTrigger>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete the user account
-                              and remove their data from our servers.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              className="bg-destructive hover:bg-destructive/90"
-                              onClick={() => deleteUser(user.id)}
-                            >
-                              Yes, delete user
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">N/A</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>All Recent Donations</CardTitle>
-          <CardDescription>An overview of all donations across the platform.</CardDescription>
-        </CardHeader>
-        <CardContent>
-           <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Food</TableHead>
-                <TableHead>Donor</TableHead>
-                <TableHead className="hidden md:table-cell">Claimed By</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="hidden md:table-cell text-right">Best Before</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {donations.map((donation) => (
-                <TableRow key={donation.id}>
-                  <TableCell>
-                    <div className="font-medium">{donation.foodName}</div>
-                    <div className="hidden text-sm text-muted-foreground md:inline">
-                      {donation.quantity}
-                    </div>
-                  </TableCell>
-                   <TableCell>{donation.donor.name}</TableCell>
-                  <TableCell className="hidden md:table-cell">{donation.claimedBy?.name || 'N/A'}</TableCell>
-                  <TableCell>
-                    <Badge variant={donation.status === 'Available' ? 'secondary' : donation.status === 'Claimed' || donation.status === 'PickedUp' ? 'default' : 'destructive'}>
-                      {donation.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
-                  <TableCell className="text-right">
-                    <AlertDialog>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          {/* We can add Edit functionality here later */}
-                          <AlertDialogTrigger asChild>
-                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                              <Trash2 className="mr-2 h-4 w-4" /> Delete Donation
-                            </DropdownMenuItem>
-                          </AlertDialogTrigger>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                       <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete this donation
-                            from the platform.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteDonation(donation.id)}
-                          >
-                            Yes, delete donation
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                           <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete this donation
+                                from the platform.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive hover:bg-destructive/90"
+                                onClick={() => deleteDonation(donation.id)}
+                              >
+                                Yes, delete donation
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
