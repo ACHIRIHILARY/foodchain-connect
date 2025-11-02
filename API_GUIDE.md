@@ -1,142 +1,219 @@
 # API & Backend Development Guide
 
-This document outlines the API endpoints and data structures for the FoodChain Connect application. This guide serves as a blueprint for implementing a real backend with a database like Firebase Firestore.
+This document outlines the API endpoints, data models, and backend logic for the FoodChain Connect application. This guide serves as a comprehensive blueprint for backend developers implementing the server-side logic, ideally using a service like Firebase Firestore and Authentication.
 
 ## 1. Data Models
 
-The core data models for the application are defined below.
+These are the core data structures for the application.
 
-### User
+### 1.1. User
 
-Represents a user of the platform.
+Represents a user of the platform. This document would be stored in a `/users` collection in Firestore.
 
-- **`id`** (string): Unique identifier (e.g., Firebase UID).
-- **`name`** (string): User's full name.
-- **`email`** (string): User's email address.
-- **`role`** ('Donor' | 'Receiver' | 'Admin' | 'Main Admin'): The user's role on the platform.
-- **`phone`** (string): User's contact phone number.
-- **`address`** (string): User's physical address.
-- **`isVerified`** (boolean): Flag to indicate if the user is verified by an admin.
-- **`subscriptionStatus`** ('Basic' | 'Pro'): The user's subscription plan.
+| Field | Type | Description | Notes |
+| :--- | :--- | :--- | :--- |
+| **`id`** | `string` | Unique identifier from Firebase Authentication (UID). | Primary key. |
+| **`name`** | `string` | User's full name or organization name. | Required. |
+| **`email`** | `string` | User's unique email address. | Required, used for login. |
+| **`role`** | `string` | `'Donor'`, `'Receiver'`, `'Admin'`, `'Main Admin'` | Determines user permissions. |
+| **`phone`** | `string` | User's contact phone number. | Required for coordination. |
+| **`address`** | `string` | User's physical address for pickup/location context. | Optional. |
+| **`isVerified`**| `boolean`| Flag to indicate if the user is trusted. | Default `false`. Can only be changed by Admins. |
+| **`subscriptionStatus`** | `string` | `'Basic'`, `'Pro'` | Determines access to premium features. Default `'Basic'`. |
+| **`createdAt`**| `Timestamp`| Server-side timestamp of when the user was created. | For auditing and records. |
 
-### Donation
+### 1.2. Donation
 
-Represents a food donation posted on the platform.
+Represents a food donation. This document would be stored in a `/donations` collection in Firestore.
 
-- **`id`** (string): Unique identifier for the donation.
-- **`foodName`** (string): Name of the food item.
-- **`quantity`** (string): Description of the quantity (e.g., "15 loaves", "2 boxes").
-- **`category`** ('Produce' | 'Baked Goods' | 'Dairy' | 'Canned Goods' | 'Prepared Meal'): The category of the food.
-- **`bestBeforeDate`** (Date): The best-before date for the food item.
-- **`status`** ('Available' | 'Claimed' | 'PickedUp' | 'Expired'): The current status of the donation.
-- **`donor`** (object): Information about the donor.
-  - **`id`** (string): The donor's user ID.
-  - **`name`** (string): The name of the donating person or organization.
-- **`claimedBy`** (object, optional): Information about the user who claimed the donation.
-  - **`id`** (string): The receiver's user ID.
-  - **`name`** (string): The name of the receiving person or organization.
-- **`imageUrl`** (string): URL for a photo of the donation.
-- **`imageHint`** (string): Keywords for AI-powered image search.
-- **`location`** (GeoPoint, optional): Geolocation for map view.
+| Field | Type | Description | Notes |
+| :--- | :--- | :--- | :--- |
+| **`id`** | `string` | Unique identifier for the donation (Firestore Auto-ID). | Primary key. |
+| **`foodName`** | `string` | Name of the food item. | Required. |
+| **`quantity`** | `string` | Description of the quantity (e.g., "15 loaves"). | Required. |
+| **`category`** | `string` | `'Produce'`, `'Baked Goods'`, `'Dairy'`, etc. | For filtering and sorting. |
+| **`bestBeforeDate`**| `Timestamp`| The best-before date for the food item. | Required. |
+| **`status`** | `string` | `'Available'`, `'Claimed'`, `'PickedUp'`, `'Expired'`| Manages the donation lifecycle. Default `'Available'`. |
+| **`donorInfo`** | `object` | Embedded object with information about the donor. |
+| `id` | `string` | The donor's user ID (references `/users/{userId}`). | Required. |
+| `name` | `string` | The name of the donating person or organization. | Denormalized for quick display. |
+| **`claimedByInfo`**| `object` | Information about the user who claimed the donation. | Optional. Present when `status` is 'Claimed' or 'PickedUp'. |
+| `id` | `string` | The receiver's user ID (references `/users/{userId}`). | |
+| `name` | `string` | The name of the receiving person or organization. | Denormalized for quick display. |
+| **`imageUrl`** | `string` | URL for a photo of the donation. | Stored in a service like Firebase Storage. |
+| **`imageHint`**| `string` | AI-powered image search keywords. | e.g., "baked goods" |
+| **`location`** | `GeoPoint`| Geolocation for map view. | Optional, for proximity searches. |
+| **`createdAt`**| `Timestamp`| Server-side timestamp of when the donation was posted. | For sorting by newness. |
+| **`updatedAt`**| `Timestamp`| Server-side timestamp for the last update. | For tracking changes. |
+
+---
 
 ## 2. API Endpoints
 
-All data fetching and mutation logic should be handled via these server-side API endpoints.
+These endpoints define the contract between the frontend and backend. All requests should be authenticated unless specified otherwise.
 
-### Authentication
+### 2.1. Authentication (`/api/auth`)
 
 - **`POST /api/auth/signup`**: Create a new user account.
-  - **Body**: `{ firstName, lastName, email, password, role }`
-  - **Response**: `{ user, token }`
+  - **Logic**: Creates a new user with Firebase Auth, then creates a corresponding user document in the `/users` collection in Firestore.
+  - **Request Body**:
+    ```json
+    {
+      "firstName": "Jane",
+      "lastName": "Doe",
+      "email": "jane.doe@example.com",
+      "password": "strongpassword123",
+      "role": "Donor" // or "Receiver"
+    }
+    ```
+  - **Response (Success `201`)**:
+    ```json
+    {
+      "user": { /* User object from Firestore */ },
+      "token": "FIREBASE_AUTH_JWT"
+    }
+    ```
+  - **Response (Error `400`)**: If email is already in use or validation fails.
 
 - **`POST /api/auth/login`**: Log in a user.
-  - **Body**: `{ email, password }`
-  - **Response**: `{ user, token }`
+  - **Logic**: Authenticates user with Firebase Auth using email and password. Returns the JWT and user profile.
+  - **Request Body**:
+    ```json
+    {
+      "email": "jane.doe@example.com",
+      "password": "strongpassword123"
+    }
+    ```
+  - **Response (Success `200`)**:
+    ```json
+    {
+      "user": { /* User object from Firestore */ },
+      "token": "FIREBASE_AUTH_JWT"
+    }
+    ```
+  - **Response (Error `401`)**: If credentials are invalid.
 
 - **`POST /api/auth/logout`**: Log out a user.
-  - **Response**: `200 OK`
+  - **Logic**: Invalidates the user's session on the server-side if necessary (clears cookie). Client-side will clear the token.
+  - **Response (Success `200`)**: `{ "message": "Logout successful" }`
 
-- **`GET /api/auth/session`**: Get the current user session.
-  - **Response**: `{ user }` or `null`
+- **`GET /api/auth/session`**: Get the current authenticated user's session from the auth token (cookie/header).
+  - **Logic**: Verifies the JWT and fetches the user document from Firestore.
+  - **Response (Success `200`)**: `{ "user": { /* User object */ } }`
+  - **Response (No Session `200`)**: `{ "user": null }`
 
-- **`POST /api/auth/google`**: Handle Google OAuth sign-in/sign-up.
-  - **Body**: `{ idToken }` from Google
-  - **Response**: `{ user, token }`
+### 2.2. Users (`/api/users`)
 
----
+- **`GET /api/users`**: Get a list of all users.
+  - **Auth**: `Admin` or `Main Admin` only.
+  - **Logic**: Fetches all documents from the `/users` collection. Implement pagination for performance.
+  - **Response (Success `200`)**: `User[]` (Array of user objects).
 
-### Users
+- **`GET /api/users/{userId}`**: Get a single user's public profile.
+  - **Auth**: Any authenticated user.
+  - **Logic**: Fetches a specific user document. Can be used to view donor profiles.
+  - **Response (Success `200`)**: `User` object.
+  - **Response (Error `404`)**: If user not found.
 
-- **`GET /api/users`**: Get all users (For Admin Dashboard).
-  - **Auth**: Admin or Main Admin
-  - **Response**: `User[]`
+- **`PUT /api/users/{userId}`**: Update a user's own profile information.
+  - **Auth**: Authenticated user (must match `{userId}`).
+  - **Logic**: Updates fields on the user document. The `role` and `isVerified` fields cannot be changed here.
+  - **Request Body**:
+    ```json
+    {
+      "name": "Jane Doe Smith",
+      "phone": "555-111-2222",
+      "address": "124 Main St, Anytown, USA"
+    }
+    ```
+  - **Response (Success `200`)**: Updated `User` object.
 
-- **`GET /api/users/{userId}`**: Get a single user's profile.
-  - **Auth**: Authenticated User (self) or Admin
-  - **Response**: `User`
-
-- **`PUT /api/users/{userId}`**: Update a user's profile. Used for the settings page and by admins.
-  - **Auth**: Authenticated User (self) or Admin
-  - **Body**: `{ name, phone, address }`
-  - **Response**: `User` (updated)
+- **`PUT /api/users/{userId}/verify`**: Toggles a user's verification status.
+  - **Auth**: `Admin` or `Main Admin` only.
+  - **Logic**: An admin sets the `isVerified` flag on a user's document.
+  - **Request Body**: `{ "isVerified": true }`
+  - **Response (Success `200`)**: Updated `User` object.
 
 - **`DELETE /api/users/{userId}`**: Delete a user.
-  - **Auth**: Main Admin (if target is Admin) or Admin (if target is Donor/Receiver)
-  - **Response**: `204 No Content`
+  - **Auth**:
+    - `Main Admin` can delete any user (except themselves).
+    - `Admin` can delete `Donor` or `Receiver` roles, but not other `Admin` or `Main Admin` roles.
+  - **Logic**: Deletes the user from Firebase Auth and then deletes their document from the `/users` collection in Firestore. This should be a cascading delete if possible (e.g., anonymize their donations).
+  - **Response (Success `204`)**: No content.
+  - **Response (Error `403`)**: Forbidden, if an Admin tries to delete another Admin.
 
-- **`PUT /api/users/{userId}/verify`**: Toggle a user's verification status.
-  - **Auth**: Admin or Main Admin
-  - **Body**: `{ isVerified: boolean }`
-  - **Response**: `User` (updated)
+### 2.3. Donations (`/api/donations`)
 
----
+- **`GET /api/donations`**: Get a list of donations.
+  - **Auth**: Any authenticated user.
+  - **Logic**: Fetches donations from the `/donations` collection. Can be filtered by status, category, or donor ID.
+  - **Query Params**:
+    - `?status=Available` (filters by status)
+    - `?donorId={id}` (gets donations for a specific donor)
+  - **Response (Success `200`)**: `Donation[]`
 
-### Donations
-
-- **`GET /api/donations`**: Get all donations. Can be filtered.
-  - **Query Params**: `?status=Available`, `?donorId={id}`
-  - **Response**: `Donation[]`
-
-- **`GET /api/donations/{donationId}`**: Get a single donation's details.
-  - **Response**: `Donation`
-
-- **`POST /api/donations`**: Create a new donation.
-  - **Auth**: Donor
-  - **Body**: `{ foodName, quantity, category, bestBeforeDate, imageUrl }`
-  - **Response**: `Donation` (newly created)
+- **`POST /api/donations`**: Create a new donation listing.
+  - **Auth**: `Donor` role only.
+  - **Logic**: Creates a new document in the `/donations` collection. `donorInfo` is populated from the authenticated user's data.
+  - **Request Body**:
+    ```json
+    {
+      "foodName": "Croissants",
+      "quantity": "2 dozen",
+      "category": "Baked Goods",
+      "bestBeforeDate": "2024-10-28T10:00:00Z",
+      "imageUrl": "https://path/to/image.jpg"
+    }
+    ```
+  - **Response (Success `201`)**: The newly created `Donation` object.
 
 - **`PUT /api/donations/{donationId}`**: Update a donation.
-  - **Auth**: Donor (own donation) or Admin
-  - **Body**: Partial `Donation` object.
-  - **Response**: `Donation` (updated)
+  - **Auth**: The `Donor` who owns the donation, or any `Admin`/`Main Admin`.
+  - **Logic**: Updates fields on a donation document. A donor cannot change the `status` to anything other than `Available`.
+  - **Request Body**: Partial `Donation` object.
+  - **Response (Success `200`)**: The updated `Donation` object.
 
 - **`DELETE /api/donations/{donationId}`**: Delete a donation.
-  - **Auth**: Donor (own donation) or Admin
-  - **Response**: `204 No Content`
+  - **Auth**: The `Donor` who owns the donation, or any `Admin`/`Main Admin`.
+  - **Logic**: Deletes the donation document from Firestore.
+  - **Response (Success `204`)**: No content.
 
-- **`POST /api/donations/{donationId}/claim`**: Claim a donation.
-  - **Auth**: Receiver
-  - **Response**: `Donation` (updated with `status: 'Claimed'`)
+- **`POST /api/donations/{donationId}/claim`**: Claim an available donation.
+  - **Auth**: `Receiver` role only.
+  - **Logic**: Updates the donation's `status` to `'Claimed'` and populates the `claimedByInfo` object with the authenticated receiver's data. This action should fail if the donation `status` is not `'Available'`.
+  - **Response (Success `200`)**: The updated `Donation` object.
 
----
-
-### Dashboard & Analytics
+### 2.4. Dashboard (`/api/dashboard`)
 
 - **`GET /api/dashboard/stats`**: Get aggregated statistics for the current user's dashboard.
-  - **Auth**: Authenticated User
-  - **Response**: `{ activeDonations: number, totalDonations: number, claimsThisMonth: number }`
+  - **Auth**: Any authenticated user.
+  - **Logic**:
+    - **For Donors**: Counts their total donations, active donations, and number of claims on their items this month.
+    - **For Receivers**: Counts their total claims and active claims.
+  - **Response (Success `200`)**:
+    ```json
+    {
+      "activeDonations": 3,
+      "totalDonations": 125,
+      "claimsThisMonth": 92
+    }
+    ```
 
-## 3. Proposed Firestore Structure
+## 3. High-Level Firestore Security Rules
 
-- `/users/{userId}`: A collection to store `User` documents.
-- `/donations/{donationId}`: A collection to store `Donation` documents.
+This is a conceptual outline. The actual rules would be implemented in `firestore.rules`.
 
-### Security Rules (High-Level)
+- **`/users/{userId}`**:
+  - `read`: Any authenticated user can read public profiles. A user can read their own full document.
+  - `write`: A user can only write to their own document (`request.auth.uid == userId`). Admins have broader write access.
+  - `create`: Any user can create their own user document during signup.
+  - The `role` field can only be changed by a `Main Admin`.
 
-- **Users:** Users should only be able to read/write their own profile data. Admins can read all user data and write to most fields. A `Main Admin` can modify the `role` of other users.
-- **Donations:**
-  - Any authenticated user can read donations.
-  - Users with the 'Donor' role can create donations.
-  - Donors can only update or delete their own donations.
-  - Admins can update or delete any donation.
-  - Users with the 'Receiver' role can update a donation's `status` to 'Claimed'.
+- **`/donations/{donationId}`**:
+  - `read`: Any authenticated user can read all donations.
+  - `create`: Only users with `role == 'Donor'` can create. The `donorInfo.id` must match the creator's UID (`request.auth.uid`).
+  - `update`:
+    - The original donor can update their own donation if the status is `Available`.
+    - A user with `role == 'Receiver'` can update a donation to set the `status` to `'Claimed'` and add their `claimedByInfo`.
+    - `Admin` or `Main Admin` can update any field on any donation.
+  - `delete`: The original donor can delete their own donation. `Admin` or `Main Admin` can delete any donation.
