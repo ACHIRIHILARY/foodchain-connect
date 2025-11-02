@@ -1,3 +1,4 @@
+'use client';
 
 import {
   Table,
@@ -14,13 +15,61 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers, donations } from '@/lib/data';
+import { allUsers as initialUsers, donations } from '@/lib/data';
 import { format } from 'date-fns';
-import { Check, Shield, X } from 'lucide-react';
+import { Check, Shield, X, Trash2, ShieldOff } from 'lucide-react';
+import { useState } from 'react';
+import type { User } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { MoreHorizontal } from 'lucide-react';
 
 export default function AdminDashboardPage() {
+  const [allUsers, setAllUsers] = useState(initialUsers);
+  const { toast } = useToast();
+
+  const toggleVerification = (userId: string) => {
+    setAllUsers(prevUsers =>
+      prevUsers.map(user => {
+        if (user.id === userId) {
+          const updatedUser = { ...user, isVerified: !user.isVerified };
+          toast({
+            title: `User ${updatedUser.isVerified ? 'Verified' : 'Unverified'}`,
+            description: `${updatedUser.name} has been successfully ${updatedUser.isVerified ? 'verified' : 'unverified'}.`,
+          });
+          return updatedUser;
+        }
+        return user;
+      })
+    );
+  };
+
+  const deleteUser = (userId: string) => {
+    const userToDelete = allUsers.find(user => user.id === userId);
+    if (userToDelete) {
+      setAllUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
+      toast({
+        variant: 'destructive',
+        title: 'User Deleted',
+        description: `${userToDelete.name} has been removed from the platform.`,
+      });
+    }
+  };
+
+
   return (
     <>
       <div className="flex items-center">
@@ -38,7 +87,7 @@ export default function AdminDashboardPage() {
                 <TableHead>User</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead className="hidden md:table-cell">Contact</TableHead>
-                <TableHead>Verified</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -65,9 +114,50 @@ export default function AdminDashboardPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {!user.isVerified && (
-                      <Button size="sm" variant="outline">Verify User</Button>
-                    )}
+                     <AlertDialog>
+                        <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem onClick={() => toggleVerification(user.id)}>
+                            {user.isVerified ? (
+                               <><ShieldOff className="mr-2 h-4 w-4" /> Unverify User</>
+                            ) : (
+                               <><Shield className="mr-2 h-4 w-4" /> Verify User</>
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                           <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete User
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete the user account
+                            and remove their data from our servers.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive hover:bg-destructive/90"
+                            onClick={() => deleteUser(user.id)}
+                          >
+                            Yes, delete user
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </TableCell>
                 </TableRow>
               ))}
