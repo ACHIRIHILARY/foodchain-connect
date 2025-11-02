@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import {
   Bell,
@@ -9,7 +10,8 @@ import {
   Users,
   PlusCircle,
   ScrollText,
-  LayoutGrid
+  LayoutGrid,
+  Shield,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -41,7 +43,7 @@ export default function DashboardLayout({
         </SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive>
+            <SidebarMenuButton asChild>
               <Link href="/dashboard"><LayoutGrid /> Dashboard</Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -58,6 +60,12 @@ export default function DashboardLayout({
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
               <Link href="/dashboard/subscription"><Star/> Subscription</Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {/* In a real app, this would be conditionally rendered based on user role */}
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/dashboard/admin"><Shield /> Admin</Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

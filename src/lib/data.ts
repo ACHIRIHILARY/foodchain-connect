@@ -1,3 +1,4 @@
+
 export type Donation = {
   id: string;
   foodName: string;
@@ -95,4 +96,48 @@ export const sampleUser: User = {
     address: '123 Main St, Anytown, USA',
     isVerified: true,
     subscriptionStatus: 'Basic'
-}
+};
+
+export const allUsers: User[] = [
+  sampleUser,
+  {
+    id: 'user-456',
+    name: 'John Smith',
+    email: 'john.smith@charity.org',
+    role: 'Receiver',
+    phone: '555-987-6543',
+    address: '456 Oak Ave, Anytown, USA',
+    isVerified: true,
+    subscriptionStatus: 'Basic'
+  },
+  {
+    id: 'user-789',
+    name: 'Admin User',
+    email: 'admin@foodchain.com',
+    role: 'Admin',
+    phone: '555-555-5555',
+    address: '1 Admin Plaza, Anytown, USA',
+    isVerified: true,
+    subscriptionStatus: 'Pro'
+  },
+  {
+    id: 'user-101',
+    name: 'The Daily Bread Bakery',
+    email: 'contact@dailybread.com',
+    role: 'Donor',
+    phone: '555-333-4444',
+    address: '789 Pine St, Anytown, USA',
+    isVerified: false,
+    subscriptionStatus: 'Pro'
+  },
+  {
+    id: 'user-112',
+    name: 'Community Shelter',
+    email: 'intake@communityshelter.org',
+    role: 'Receiver',
+    phone: '555-222-1111',
+    address: '101 Shelter Ln, Anytown, USA',
+    isVerified: true,
+    subscriptionStatus: 'Basic'
+  }
+];
