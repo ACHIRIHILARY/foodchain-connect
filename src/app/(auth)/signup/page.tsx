@@ -1,12 +1,31 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import Logo from '@/components/logo';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const handleSignup = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    toast({
+      title: 'Account Created!',
+      description: "Welcome to FoodChain Connect. You're all set.",
+    });
+    // Simulate API call and redirect
+    setTimeout(() => {
+      router.push('/dashboard');
+    }, 1000);
+  };
+
   return (
     <Card className="mx-auto max-w-sm w-full">
       <CardHeader className="space-y-1 text-center">
@@ -49,8 +68,8 @@ export default function SignupPage() {
               </div>
             </RadioGroup>
           </div>
-          <Button type="submit" className="w-full" asChild>
-            <Link href="/dashboard">Create an account</Link>
+          <Button type="submit" className="w-full" onClick={handleSignup}>
+            Create an account
           </Button>
           <Button variant="outline" className="w-full">
             Sign up with Google

@@ -1,4 +1,7 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Avatar,
   AvatarFallback,
@@ -16,9 +19,24 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { sampleUser } from '@/lib/data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function UserNav() {
   const userInitials = sampleUser.name.split(' ').map(n => n[0]).join('');
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const handleLogout = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    toast({
+      title: 'Logged Out',
+      description: 'You have been successfully logged out.',
+    });
+    // Simulate logout and redirect
+    setTimeout(() => {
+      router.push('/');
+    }, 1000);
+  };
 
   return (
     <DropdownMenu>
@@ -52,8 +70,8 @@ export default function UserNav() {
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/">Log out</Link>
+        <DropdownMenuItem onClick={handleLogout}>
+          Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
