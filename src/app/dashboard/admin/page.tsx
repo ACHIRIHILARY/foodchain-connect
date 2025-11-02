@@ -28,17 +28,18 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { allUsers as initialUsers, donations } from '@/lib/data';
+import { allUsers as initialUsers, donations as initialDonations } from '@/lib/data';
 import { format } from 'date-fns';
-import { Check, Shield, X, Trash2, ShieldOff } from 'lucide-react';
+import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import type { User } from '@/lib/data';
+import type { User, Donation } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal } from 'lucide-react';
+
 
 export default function AdminDashboardPage() {
-  const [allUsers, setAllUsers] = useState(initialUsers);
+  const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
+  const [donations, setDonations] = useState<Donation[]>(initialDonations);
   const { toast } = useToast();
 
   const toggleVerification = (userId: string) => {
@@ -65,6 +66,18 @@ export default function AdminDashboardPage() {
         variant: 'destructive',
         title: 'User Deleted',
         description: `${userToDelete.name} has been removed from the platform.`,
+      });
+    }
+  };
+
+  const deleteDonation = (donationId: string) => {
+    const donationToDelete = donations.find(d => d.id === donationId);
+    if (donationToDelete) {
+      setDonations(prevDonations => prevDonations.filter(d => d.id !== donationId));
+      toast({
+        variant: 'destructive',
+        title: 'Donation Deleted',
+        description: `The donation "${donationToDelete.foodName}" has been removed.`,
       });
     }
   };
@@ -179,7 +192,8 @@ export default function AdminDashboardPage() {
                 <TableHead>Donor</TableHead>
                 <TableHead className="hidden md:table-cell">Claimed By</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Best Before</TableHead>
+                <TableHead className="hidden md:table-cell text-right">Best Before</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -198,7 +212,46 @@ export default function AdminDashboardPage() {
                       {donation.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                  <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                  <TableCell className="text-right">
+                    <AlertDialog>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          {/* We can add Edit functionality here later */}
+                          <AlertDialogTrigger asChild>
+                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                              <Trash2 className="mr-2 h-4 w-4" /> Delete Donation
+                            </DropdownMenuItem>
+                          </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                       <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete this donation
+                            from the platform.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-destructive hover:bg-destructive/90"
+                            onClick={() => deleteDonation(donation.id)}
+                          >
+                            Yes, delete donation
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
