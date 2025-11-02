@@ -30,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { allUsers as initialUsers, donations as initialDonations, sampleUser } from '@/lib/data';
 import { format } from 'date-fns';
-import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal } from 'lucide-react';
+import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal, Star } from 'lucide-react';
 import { useState, Suspense } from 'react';
 import type { User, Donation } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
@@ -66,6 +66,24 @@ function AdminDashboard() {
       })
     );
   };
+  
+  const toggleSubscription = (userId: string) => {
+    setAllUsers(prevUsers =>
+      prevUsers.map(user => {
+        if (user.id === userId) {
+          const newStatus = user.subscriptionStatus === 'Basic' ? 'Pro' : 'Basic';
+          const updatedUser = { ...user, subscriptionStatus: newStatus };
+          toast({
+            title: 'Subscription Updated',
+            description: `${updatedUser.name}'s plan has been changed to ${newStatus}.`,
+          });
+          return updatedUser;
+        }
+        return user;
+      })
+    );
+  };
+
 
   const deleteUser = (userId: string) => {
     const userToDelete = allUsers.find(user => user.id === userId);
@@ -102,9 +120,10 @@ function AdminDashboard() {
         <h1 className="text-lg font-semibold md:text-2xl font-headline">Admin Dashboard</h1>
       </div>
       <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+        <TabsList className="grid w-full grid-cols-3 md:w-[600px]">
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="donations">Donation Management</TabsTrigger>
+          <TabsTrigger value="subscriptions">Subscription Management</TabsTrigger>
         </TabsList>
         <TabsContent value="users">
           <Card>
@@ -283,6 +302,54 @@ function AdminDashboard() {
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="subscriptions">
+          <Card>
+            <CardHeader>
+              <CardTitle>Subscription Management</CardTitle>
+              <CardDescription>View and manage user subscription plans.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>User</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Current Plan</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allUsers.map((user) => (
+                    <TableRow key={user.id}>
+                      <TableCell>
+                        <div className="font-medium">{user.name}</div>
+                        <div className="text-sm text-muted-foreground">{user.email}</div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={user.role.includes('Admin') ? 'destructive' : 'secondary'}>{user.role}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={user.subscriptionStatus === 'Pro' ? 'default' : 'outline'}>
+                          {user.subscriptionStatus === 'Pro' && <Star className="mr-1 h-3 w-3 text-accent fill-accent" />}
+                          {user.subscriptionStatus}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          size="sm"
+                          onClick={() => toggleSubscription(user.id)}
+                          disabled={user.id === loggedInUser.id}
+                        >
+                          {user.subscriptionStatus === 'Basic' ? 'Upgrade to Pro' : 'Downgrade to Basic'}
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}

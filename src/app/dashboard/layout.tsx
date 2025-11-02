@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Shield,
   BookUser,
+  CreditCard,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -117,6 +118,11 @@ function AdminSidebar() {
             <Link href="/dashboard/admin?tab=donations"><Package /> Donation Management</Link>
           </SidebarMenuButton>
         </SidebarMenuItem>
+        <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/dashboard/admin?tab=subscriptions"><CreditCard /> Subscription Mgmt</Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         {isMainAdmin && (
            <SidebarMenuItem>
             <SidebarMenuButton asChild>
