@@ -14,6 +14,7 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from '@/components/ui/card';
 import {
   AlertDialog,
@@ -21,7 +22,6 @@ import {
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
@@ -30,18 +30,21 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { allUsers as initialUsers, donations as initialDonations, sampleUser } from '@/lib/data';
 import { format } from 'date-fns';
-import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal, Star } from 'lucide-react';
+import { Check, Shield, X, Trash2, ShieldOff, MoreHorizontal, Star, Settings, DollarSign } from 'lucide-react';
 import { useState, Suspense } from 'react';
 import type { User, Donation } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 
 function AdminDashboard() {
   const [allUsers, setAllUsers] = useState<User[]>(initialUsers);
   const [donations, setDonations] = useState<Donation[]>(initialDonations);
+  const [proPrice, setProPrice] = useState<number>(10);
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -50,6 +53,7 @@ function AdminDashboard() {
 
   // This represents the currently logged-in user. In a real app, this would come from an auth context.
   const loggedInUser = sampleUser;
+  const isMainAdmin = loggedInUser.role === 'Main Admin';
 
   const toggleVerification = (userId: string) => {
     setAllUsers(prevUsers =>
@@ -113,6 +117,13 @@ function AdminDashboard() {
     router.push(`/dashboard/admin?tab=${value}`);
   }
 
+  const handlePriceSave = () => {
+    toast({
+      title: "Pricing Updated",
+      description: `The Pro plan price has been set to $${proPrice}/month.`,
+    });
+  }
+
 
   return (
     <>
@@ -120,10 +131,11 @@ function AdminDashboard() {
         <h1 className="text-lg font-semibold md:text-2xl font-headline">Admin Dashboard</h1>
       </div>
       <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
-        <TabsList className="grid w-full grid-cols-3 md:w-[600px]">
+        <TabsList className={cn("grid w-full", isMainAdmin ? "grid-cols-4" : "grid-cols-3")}>
           <TabsTrigger value="users">User Management</TabsTrigger>
           <TabsTrigger value="donations">Donation Management</TabsTrigger>
           <TabsTrigger value="subscriptions">Subscription Management</TabsTrigger>
+          {isMainAdmin && <TabsTrigger value="settings">Platform Settings</TabsTrigger>}
         </TabsList>
         <TabsContent value="users">
           <Card>
@@ -356,6 +368,38 @@ function AdminDashboard() {
                 </TableBody>
               </Table>
             </CardContent>
+          </Card>
+        </TabsContent>
+        <TabsContent value="settings">
+          <Card>
+            <CardHeader>
+              <CardTitle>Platform Settings</CardTitle>
+              <CardDescription>Manage global settings for the application. Only Main Admins can access this.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form className="grid gap-6" onSubmit={(e) => { e.preventDefault(); handlePriceSave(); }}>
+                <div className="grid md:grid-cols-2 gap-4 items-end">
+                   <div className="grid gap-2">
+                    <Label htmlFor="pro-price">Pro Plan Price ($/month)</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        id="pro-price"
+                        type="number"
+                        placeholder="10.00"
+                        value={proPrice}
+                        onChange={(e) => setProPrice(Number(e.target.value))}
+                        className="pl-8"
+                      />
+                    </div>
+                  </div>
+                  <Button type="submit">Save Pricing</Button>
+                </div>
+              </form>
+            </CardContent>
+            <CardFooter className="border-t px-6 py-4">
+              <p className="text-xs text-muted-foreground">Changes made here will affect the entire platform.</p>
+            </CardFooter>
           </Card>
         </TabsContent>
       </Tabs>

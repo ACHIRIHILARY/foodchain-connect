@@ -32,6 +32,7 @@ import Logo from '@/components/logo';
 
 import { SidebarProvider, Sidebar, SidebarInset, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader, SidebarTrigger, SidebarSeparator } from '@/components/ui/sidebar';
 import { sampleUser } from '@/lib/data';
+import { cn } from '@/lib/utils';
 
 function UserSidebar() {
   const isAdmin = sampleUser.role === 'Admin' || sampleUser.role === 'Main Admin';
@@ -128,6 +129,13 @@ function AdminSidebar() {
             <SidebarMenuButton asChild>
               {/* This link would go to a future page for managing other admins */}
               <Link href="/dashboard/admin?tab=users"><BookUser /> Manage Admins</Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        )}
+         {isMainAdmin && (
+           <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/dashboard/admin?tab=settings"><Settings /> Platform Settings</Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         )}

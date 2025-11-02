@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 export default function SubscriptionPage() {
+  const proPrice = 10; // This would come from a backend in a real app
+
   return (
     <>
       <div className="flex flex-col items-center text-center">
@@ -48,7 +50,7 @@ export default function SubscriptionPage() {
             </div>
             <CardDescription>For power donors who want to save time and schedule posts.</CardDescription>
             <div>
-              <span className="text-4xl font-bold">$10</span>
+              <span className="text-4xl font-bold">${proPrice}</span>
               <span className="text-muted-foreground">/month</span>
             </div>
           </CardHeader>
