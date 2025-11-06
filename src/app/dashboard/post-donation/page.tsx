@@ -39,8 +39,8 @@ export default function PostDonationPage() {
           <form className="grid gap-6" onSubmit={(e) => e.preventDefault()}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
-                <Label htmlFor="foodName">Food Name</Label>
-                <Input id="foodName" placeholder="e.g., Artisan Sourdough Loaves" />
+                <Label htmlFor="food_name">Food Name</Label>
+                <Input id="food_name" placeholder="e.g., Artisan Sourdough Loaves" />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="quantity">Quantity</Label>
@@ -64,7 +64,7 @@ export default function PostDonationPage() {
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="bestBeforeDate">Best Before Date</Label>
+                <Label htmlFor="best_before_date">Best Before Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button

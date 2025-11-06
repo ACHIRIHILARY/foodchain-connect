@@ -38,18 +38,6 @@ export const convertDonationFromBackend = (backendDonation: any): Donation => {
   };
 };
 
-// Helper function to get display-friendly donation data
-export const getDisplayDonation = (donation: Donation) => {
-  return {
-    ...donation,
-    foodName: donation.food_name,
-    bestBeforeDate: new Date(donation.best_before_date),
-    donor: { name: donation.donor_info.name },
-    claimedBy: donation.claimed_by_info ? { name: donation.claimed_by_info.name } : undefined,
-    imageUrl: donation.image_url || '',
-    imageHint: donation.image_hint || '',
-  };
-};
 
 // Keep old mock data for backward compatibility, but update to use new format
 export const donations: any[] = [

@@ -108,7 +108,7 @@ function AdminDashboard() {
       toast({
         variant: 'destructive',
         title: 'Donation Deleted',
-        description: `The donation "${donationToDelete.foodName}" has been removed.`,
+        description: `The donation "${donationToDelete.food_name}" has been removed.`,
       });
     }
   };
@@ -263,19 +263,19 @@ function AdminDashboard() {
                   {donations.map((donation) => (
                     <TableRow key={donation.id}>
                       <TableCell>
-                        <div className="font-medium">{donation.foodName}</div>
+                        <div className="font-medium">{donation.food_name}</div>
                         <div className="hidden text-sm text-muted-foreground md:inline">
                           {donation.quantity}
                         </div>
                       </TableCell>
-                       <TableCell>{donation.donor.name}</TableCell>
-                      <TableCell className="hidden md:table-cell">{donation.claimedBy?.name || 'N/A'}</TableCell>
+                       <TableCell>{donation.donor_info.name}</TableCell>
+                      <TableCell className="hidden md:table-cell">{donation.claimed_by_info?.name || 'N/A'}</TableCell>
                       <TableCell>
                         <Badge variant={donation.status === 'Available' ? 'secondary' : donation.status === 'Claimed' || donation.status === 'PickedUp' ? 'default' : 'destructive'}>
                           {donation.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
+                      <TableCell className="hidden md:table-cell text-right">{format(new Date(donation.best_before_date), 'PPP')}</TableCell>
                       <TableCell className="text-right">
                         <AlertDialog>
                           <DropdownMenu>
