@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,22 +43,75 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { donations as initialDonations, type Donation } from '@/lib/data';
+import { type Donation, getDisplayDonation } from '@/lib/data';
 import { format } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/lib/auth-context';
+import { apiClient } from '@/lib/api';
 
 export default function DashboardPage() {
-  const [donations, setDonations] = useState<Donation[]>(initialDonations.slice(0, 5));
+  const [donations, setDonations] = useState<Donation[]>([]);
+  const [stats, setStats] = useState({
+    activeDonations: 0,
+    totalDonations: 0,
+    claimsThisMonth: 0,
+  });
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const { user } = useAuth();
 
-  const deleteDonation = (donationId: string) => {
-    const donationToDelete = donations.find(d => d.id === donationId);
-    if (donationToDelete) {
-      setDonations(prevDonations => prevDonations.filter(d => d.id !== donationId));
+  useEffect(() => {
+    loadDashboardData();
+  }, [user]);
+
+  const loadDashboardData = async () => {
+    if (!user) return;
+
+    try {
+      setIsLoading(true);
+
+      // Load dashboard stats
+      const dashboardStats = await apiClient.getDashboardStats();
+      setStats({
+        activeDonations: dashboardStats.active_donations,
+        totalDonations: dashboardStats.total_donations,
+        claimsThisMonth: dashboardStats.claims_this_month,
+      });
+
+      // Load user's donations (for donors) or available donations (for receivers)
+      const params = user.role === 'Donor' ? { donor_id: user.id } : { status: 'Available' };
+      const userDonations = await apiClient.getDonations(params);
+      setDonations(userDonations.slice(0, 5)); // Show only recent 5
+
+    } catch (error) {
+      console.error('Failed to load dashboard data:', error);
       toast({
         variant: 'destructive',
-        title: 'Donation Deleted',
-        description: `The donation "${donationToDelete.foodName}" has been removed.`,
+        title: 'Error',
+        description: 'Failed to load dashboard data',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const deleteDonation = async (donationId: string) => {
+    try {
+      await apiClient.deleteDonation(donationId);
+      const donationToDelete = donations.find(d => d.id === donationId);
+      if (donationToDelete) {
+        setDonations(prevDonations => prevDonations.filter(d => d.id !== donationId));
+        toast({
+          variant: 'destructive',
+          title: 'Donation Deleted',
+          description: `The donation "${donationToDelete.foodName}" has been removed.`,
+        });
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to delete donation',
       });
     }
   };
@@ -75,7 +128,7 @@ export default function DashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3</div>
+            <div className="text-2xl font-bold">{isLoading ? '...' : stats.activeDonations}</div>
             <p className="text-xs text-muted-foreground">
               Currently available for pickup
             </p>
@@ -87,7 +140,7 @@ export default function DashboardPage() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">125</div>
+            <div className="text-2xl font-bold">{isLoading ? '...' : stats.totalDonations}</div>
             <p className="text-xs text-muted-foreground">
               in the last 30 days
             </p>
@@ -99,7 +152,7 @@ export default function DashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+92</div>
+            <div className="text-2xl font-bold">{isLoading ? '...' : `+${stats.claimsThisMonth}`}</div>
             <p className="text-xs text-muted-foreground">
               +15% from last month
             </p>
@@ -111,7 +164,7 @@ export default function DashboardPage() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">Basic Plan</div>
+            <div className="text-2xl font-bold">{user?.subscriptionStatus || 'Basic'}</div>
             <p className="text-xs text-muted-foreground">
               <Link href="/dashboard/subscription" className="underline">Upgrade to Pro</Link>
             </p>
@@ -145,63 +198,66 @@ export default function DashboardPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {donations.map((donation) => (
-                <TableRow key={donation.id}>
-                  <TableCell>
-                    <div className="font-medium">{donation.foodName}</div>
-                    <div className="hidden text-sm text-muted-foreground md:inline">
-                      {donation.quantity}
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">{donation.claimedBy?.name || 'N/A'}</TableCell>
-                  <TableCell>
-                    <Badge variant={donation.status === 'Available' ? 'secondary' : donation.status === 'Claimed' || donation.status === 'PickedUp' ? 'default' : 'destructive'}>
-                      {donation.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-right">{format(donation.bestBeforeDate, 'PPP')}</TableCell>
-                  <TableCell className="text-right">
-                    <AlertDialog>
-                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <span className="sr-only">Open menu</span>
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>
-                            <Pencil className="mr-2 h-4 w-4" /> Edit
-                          </DropdownMenuItem>
-                          <AlertDialogTrigger asChild>
-                            <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
-                              <Trash2 className="mr-2 h-4 w-4" /> Delete
+              {donations.map((donation) => {
+                const displayDonation = getDisplayDonation(donation);
+                return (
+                  <TableRow key={donation.id}>
+                    <TableCell>
+                      <div className="font-medium">{displayDonation.foodName}</div>
+                      <div className="hidden text-sm text-muted-foreground md:inline">
+                        {donation.quantity}
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">{displayDonation.claimedBy?.name || 'N/A'}</TableCell>
+                    <TableCell>
+                      <Badge variant={donation.status === 'Available' ? 'secondary' : donation.status === 'Claimed' || donation.status === 'PickedUp' ? 'default' : 'destructive'}>
+                        {donation.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell text-right">{format(displayDonation.bestBeforeDate, 'PPP')}</TableCell>
+                    <TableCell className="text-right">
+                      <AlertDialog>
+                         <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <span className="sr-only">Open menu</span>
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem>
+                              <Pencil className="mr-2 h-4 w-4" /> Edit
                             </DropdownMenuItem>
-                          </AlertDialogTrigger>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete this donation listing.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-destructive hover:bg-destructive/90"
-                            onClick={() => deleteDonation(donation.id)}
-                          >
-                            Yes, delete donation
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </TableCell>
-                </TableRow>
-              ))}
+                            <AlertDialogTrigger asChild>
+                              <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">
+                                <Trash2 className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete this donation listing.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              className="bg-destructive hover:bg-destructive/90"
+                              onClick={() => deleteDonation(donation.id)}
+                            >
+                              Yes, delete donation
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
               {donations.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-12">

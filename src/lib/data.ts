@@ -1,78 +1,124 @@
 
 export type Donation = {
   id: string;
-  foodName: string;
+  food_name: string;
   quantity: string;
   category: 'Produce' | 'Baked Goods' | 'Dairy' | 'Canned Goods' | 'Prepared Meal';
-  bestBeforeDate: Date;
+  best_before_date: string; // ISO date string from backend
   status: 'Available' | 'Claimed' | 'PickedUp' | 'Expired';
-  donor: {
+  donor_info: {
+    id: string;
     name: string;
   };
-  claimedBy?: {
+  claimed_by_info?: {
+    id: string;
     name: string;
   };
-  imageUrl: string;
-  imageHint: string;
+  image_url?: string;
+  image_hint?: string;
+  created_at: string;
+  updated_at: string;
 };
 
-export const donations: Donation[] = [
+// Helper function to convert backend donation to frontend format
+export const convertDonationFromBackend = (backendDonation: any): Donation => {
+  return {
+    id: backendDonation.id,
+    food_name: backendDonation.food_name,
+    quantity: backendDonation.quantity,
+    category: backendDonation.category,
+    best_before_date: backendDonation.best_before_date,
+    status: backendDonation.status,
+    donor_info: backendDonation.donor_info,
+    claimed_by_info: backendDonation.claimed_by_info,
+    image_url: backendDonation.image_url,
+    image_hint: backendDonation.image_hint,
+    created_at: backendDonation.created_at,
+    updated_at: backendDonation.updated_at,
+  };
+};
+
+// Helper function to get display-friendly donation data
+export const getDisplayDonation = (donation: Donation) => {
+  return {
+    ...donation,
+    foodName: donation.food_name,
+    bestBeforeDate: new Date(donation.best_before_date),
+    donor: { name: donation.donor_info.name },
+    claimedBy: donation.claimed_by_info ? { name: donation.claimed_by_info.name } : undefined,
+    imageUrl: donation.image_url || '',
+    imageHint: donation.image_hint || '',
+  };
+};
+
+// Keep old mock data for backward compatibility, but update to use new format
+export const donations: any[] = [
   {
     id: '1',
-    foodName: 'Artisan Sourdough Loaves',
+    food_name: 'Artisan Sourdough Loaves',
     quantity: '15 loaves',
     category: 'Baked Goods',
-    bestBeforeDate: new Date(new Date().setDate(new Date().getDate() + 1)),
+    best_before_date: new Date(new Date().setDate(new Date().getDate() + 1)).toISOString(),
     status: 'Available',
-    donor: { name: 'The Daily Bread Bakery' },
-    imageUrl: 'https://picsum.photos/seed/2/400/300',
-    imageHint: 'baked goods'
+    donor_info: { id: 'user-101', name: 'The Daily Bread Bakery' },
+    image_url: 'https://picsum.photos/seed/2/400/300',
+    image_hint: 'baked goods',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   },
   {
     id: '2',
-    foodName: 'Organic Fuji Apples',
+    food_name: 'Organic Fuji Apples',
     quantity: '2 boxes',
     category: 'Produce',
-    bestBeforeDate: new Date(new Date().setDate(new Date().getDate() + 3)),
+    best_before_date: new Date(new Date().setDate(new Date().getDate() + 3)).toISOString(),
     status: 'Claimed',
-    donor: { name: 'Greenfield Grocers' },
-    claimedBy: { name: 'Community Shelter' },
-    imageUrl: 'https://picsum.photos/seed/3/400/300',
-    imageHint: 'fresh fruit'
+    donor_info: { id: 'user-123', name: 'Greenfield Grocers' },
+    claimed_by_info: { id: 'user-112', name: 'Community Shelter' },
+    image_url: 'https://picsum.photos/seed/3/400/300',
+    image_hint: 'fresh fruit',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   },
   {
     id: '3',
-    foodName: 'Fresh Garden Salads',
+    food_name: 'Fresh Garden Salads',
     quantity: '30 units',
     category: 'Prepared Meal',
-    bestBeforeDate: new Date(),
+    best_before_date: new Date().toISOString(),
     status: 'PickedUp',
-    donor: { name: 'SaladWorks' },
-    claimedBy: { name: 'City Outreach Van' },
-    imageUrl: 'https://picsum.photos/seed/4/400/300',
-    imageHint: 'fresh vegetables'
+    donor_info: { id: 'user-123', name: 'SaladWorks' },
+    claimed_by_info: { id: 'user-456', name: 'City Outreach Van' },
+    image_url: 'https://picsum.photos/seed/4/400/300',
+    image_hint: 'fresh vegetables',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   },
   {
     id: '4',
-    foodName: 'Whole Milk Cartons',
+    food_name: 'Whole Milk Cartons',
     quantity: '25 cartons',
     category: 'Dairy',
-    bestBeforeDate: new Date(new Date().setDate(new Date().getDate() + 5)),
+    best_before_date: new Date(new Date().setDate(new Date().getDate() + 5)).toISOString(),
     status: 'Available',
-    donor: { name: 'Corner Mart' },
-    imageUrl: 'https://picsum.photos/seed/6/400/300',
-    imageHint: 'dairy products'
+    donor_info: { id: 'user-123', name: 'Corner Mart' },
+    image_url: 'https://picsum.photos/seed/6/400/300',
+    image_hint: 'dairy products',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   },
   {
     id: '5',
-    foodName: 'Canned Tomato Soup',
+    food_name: 'Canned Tomato Soup',
     quantity: '3 cases',
     category: 'Canned Goods',
-    bestBeforeDate: new Date(new Date().setFullYear(new Date().getFullYear() + 1)),
+    best_before_date: new Date(new Date().setFullYear(new Date().getFullYear() + 1)).toISOString(),
     status: 'Expired',
-    donor: { name: 'Super Savers' },
-    imageUrl: 'https://picsum.photos/seed/5/400/300',
-    imageHint: 'canned food'
+    donor_info: { id: 'user-123', name: 'Super Savers' },
+    image_url: 'https://picsum.photos/seed/5/400/300',
+    image_hint: 'canned food',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
   },
 ];
 
